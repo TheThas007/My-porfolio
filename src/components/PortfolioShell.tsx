@@ -1,13 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
 import ScrollProgress from "@/components/ScrollProgress";
 import MobileBottomNav from "@/components/navigation/MobileBottomNav";
 import AskThaszWidget from "@/components/ask-thasz/AskThaszWidget";
 
-export default function PortfolioShell({ children }: { children: ReactNode }) {
+function PortfolioShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isDriveMode = pathname?.startsWith("/drive");
 
@@ -22,5 +22,13 @@ export default function PortfolioShell({ children }: { children: ReactNode }) {
       <MobileBottomNav />
       <AskThaszWidget />
     </SmoothScrollProvider>
+  );
+}
+
+export default function PortfolioShell({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={null}>
+      <PortfolioShellInner>{children}</PortfolioShellInner>
+    </Suspense>
   );
 }
