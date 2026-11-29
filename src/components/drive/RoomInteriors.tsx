@@ -256,8 +256,4 @@ export function RoomInteriors({
   );
 }
 
-useGLTF.preload(MODEL_PATHS.interiors.projects);
-useGLTF.preload(MODEL_PATHS.interiors.about);
-useGLTF.preload(MODEL_PATHS.interiors.services);
-useGLTF.preload(MODEL_PATHS.interiors.skills);
-useGLTF.preload(MODEL_PATHS.interiors.contact);
+// Interiors are lazy-loaded when approaching Thasz Home City for fast mobile startup!

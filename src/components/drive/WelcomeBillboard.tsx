@@ -40,7 +40,7 @@ function BillboardMesh({
     video.loop = true;
     video.autoplay = false;
     video.playsInline = true;
-    video.preload = "auto";
+    video.preload = "metadata";
     video.crossOrigin = "anonymous";
     video.setAttribute("muted", "");
     video.setAttribute("playsinline", "");

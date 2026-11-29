@@ -74,6 +74,7 @@ function computeGearAndRpm(speedKmh: number, signedSpeed: number): { gear: GearL
 }
 
 interface DriveSceneProps {
+  isMobile?: boolean;
   mode: DriveMode;
   speedLimitMode: SpeedLimitMode;
   fuelLevel: number;
@@ -231,18 +232,18 @@ function BlueHourSkyDome() {
   );
 }
 
-function BlueHourLighting() {
+function BlueHourLighting({ isMobile }: { isMobile: boolean }) {
   const [gx, , gz] = WORLD_CONFIG.entranceGate.position;
 
   return (
     <>
       <BlueHourSkyDome />
-      <Stars radius={190} depth={50} count={850} factor={2.6} saturation={0.35} fade speed={0.4} />
+      <Stars radius={190} depth={50} count={isMobile ? 220 : 850} factor={2.6} saturation={0.35} fade speed={0.4} />
       <color attach="background" args={["#071022"]} />
-      <fog attach="fog" args={["#101f3a", 72, 270]} />
+      <fog attach="fog" args={["#101f3a", isMobile ? 60 : 72, isMobile ? 220 : 270]} />
 
       {/* Local Procedural GTA-6 Twilight HDRI Reflections for Clearcoat Red M5 & Wet Asphalt */}
-      <Environment resolution={256} frames={1}>
+      <Environment resolution={isMobile ? 64 : 256} frames={1}>
         <Lightformer
           form="rect"
           intensity={2.2}
@@ -283,9 +284,9 @@ function BlueHourLighting() {
         position={[34, 30, -36]}
         intensity={1.5}
         color="#c9dcff"
-        castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        castShadow={!isMobile}
+        shadow-mapSize-width={isMobile ? 512 : 2048}
+        shadow-mapSize-height={isMobile ? 512 : 2048}
         shadow-camera-near={5}
         shadow-camera-far={145}
         shadow-camera-left={-56}
@@ -297,16 +298,17 @@ function BlueHourLighting() {
 
       <directionalLight position={[-30, 14, 32]} intensity={0.5} color="#ffd0a0" />
 
-      {WORLD_CONFIG.stops.map((stop) => (
-        <pointLight
-          key={`light-${stop.id}`}
-          position={[stop.doorPosition[0], 2.7, stop.doorPosition[2]]}
-          intensity={16}
-          distance={17}
-          decay={2}
-          color="#ffaa44"
-        />
-      ))}
+      {!isMobile &&
+        WORLD_CONFIG.stops.map((stop) => (
+          <pointLight
+            key={`light-${stop.id}`}
+            position={[stop.doorPosition[0], 2.7, stop.doorPosition[2]]}
+            intensity={16}
+            distance={17}
+            decay={2}
+            color="#ffaa44"
+          />
+        ))}
 
       <pointLight position={[gx - 2.6, 5.2, gz]} intensity={14} distance={15} decay={2} color="#ffba63" />
       <pointLight position={[gx + 2.6, 5.2, gz]} intensity={14} distance={15} decay={2} color="#ffba63" />
@@ -615,6 +617,7 @@ function StopSignageAndMarkers({
 }
 
 export function DriveScene({
+  isMobile = false,
   mode,
   speedLimitMode,
   fuelLevel,
@@ -644,6 +647,9 @@ export function DriveScene({
   const carVisualRef = useRef<THREE.Group | null>(null);
   const avatarVisualRef = useRef<THREE.Group | null>(null);
 
+  const [cityInteriorsReady, setCityInteriorsReady] = React.useState(
+    () => !isMobile || initialCarPos[2] < 120
+  );
   const carSpeedRef = useRef(0);
   const carYawRef = useRef(initialCarYaw);
   const visualYawRef = useRef(initialCarYaw);
@@ -928,6 +934,10 @@ export function DriveScene({
 
       const t = carBodyRef.current.translation();
       carPosRef.current = [t.x, t.y, t.z];
+
+      if (!cityInteriorsReady && t.z < 120) {
+        setCityInteriorsReady(true);
+      }
 
       if (!hasEnteredCityRef.current && t.z <= WORLD_CONFIG.entranceGate.triggerZ) {
         hasEnteredCityRef.current = true;
@@ -1286,7 +1296,7 @@ export function DriveScene({
 
   return (
     <>
-      <BlueHourLighting />
+      <BlueHourLighting isMobile={isMobile} />
 
       <Physics gravity={[0, -9.81, 0]}>
         <WorldColliders />
@@ -1312,14 +1322,16 @@ export function DriveScene({
           onCarWrecked={onCarWrecked}
         />
 
-        {/* Walkable 3D Interior Rooms with Giant TVs & Glowing Floor Trigger Circles */}
-        <RoomInteriors
-          highlightedStopId={
-            mode === "walking" && activeParkingStopId
-              ? (activeParkingStopId as StopId)
-              : null
-          }
-        />
+        {/* Walkable 3D Interior Rooms (lazy-loaded on mobile once approaching the city) */}
+        {cityInteriorsReady && (
+          <RoomInteriors
+            highlightedStopId={
+              mode === "walking" && activeParkingStopId
+                ? (activeParkingStopId as StopId)
+                : null
+            }
+          />
+        )}
 
         <StopSignageAndMarkers
           activeParkingStopId={activeParkingStopId}

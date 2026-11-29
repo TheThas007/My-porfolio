@@ -93,6 +93,10 @@ function DriveCanvasSession() {
   );
 
   const [sceneMounted, setSceneMounted] = useState(false);
+  const [isMobile] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.innerWidth < 768 || navigator.maxTouchPoints > 0;
+  });
   const [mode, setMode] = useState<DriveMode>(initialSession?.mode ?? "driving");
   const [resetSignal, setResetSignal] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -463,12 +467,12 @@ function DriveCanvasSession() {
         onContextMenu={(e) => e.preventDefault()}
       >
         <Canvas
-          shadows
-          dpr={[1, 1.5]}
-          camera={{ fov: 50, near: 0.2, far: 360, position: [0, 4.2, 373] }}
+          shadows={!isMobile}
+          dpr={isMobile ? [1, 1] : [1, 1.5]}
+          camera={{ fov: isMobile ? 56 : 50, near: 0.2, far: isMobile ? 260 : 360, position: [0, 4.2, 373] }}
           onCreated={() => setSceneMounted(true)}
           gl={{
-            antialias: true,
+            antialias: !isMobile,
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.18,
@@ -476,6 +480,7 @@ function DriveCanvasSession() {
           style={{ width: "100%", height: "100%", display: "block" }}
         >
           <DriveScene
+            isMobile={isMobile}
             mode={mode}
             speedLimitMode={speedLimitMode}
             fuelLevel={fuelLevel}
